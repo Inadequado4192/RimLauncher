@@ -1,9 +1,11 @@
 import { handle, Initializable } from "#features/base/main";
 import { injectable } from "tsyringe";
 import { PublishedFile, PublishedFileOk, SteamIpc, SteamModsLastCheckedConfigField } from "../shared";
-import { Cache, CacheService } from "../../cache/main/cache.service";
-import { hours } from "#features/time/shared";
+import { Cache, CacheService } from "#features/cache/main";
+import { days, hours } from "#features/time/shared";
 import { UserConfigService } from "#features/user-config/main";
+import { fail, ok, Result } from "#features/base/shared";
+import { LocalizedError, LocalizedString } from "#features/localization/shared";
 
 const chunks = function <T>(arr: T[], size: number): T[][] {
     return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
@@ -15,12 +17,14 @@ export class SteamService implements Initializable {
     private API_URL = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
 
     private _steamDetailsCache: Cache<PublishedFile>;
+    private _steamChangelogCache: Cache<string>;
 
     public constructor(
         _cacheService: CacheService,
         private readonly _userConfigService: UserConfigService,
     ) {
         this._steamDetailsCache = _cacheService.namespace("steam-details", hours(1));
+        this._steamChangelogCache = _cacheService.namespace("steam-changelog", days(7));
     }
 
     public initialize() {
@@ -56,6 +60,7 @@ export class SteamService implements Initializable {
 
                 for (const r of publishedFiles) {
                     this._steamDetailsCache.set(r.publishedfileid, r);
+                    this._steamChangelogCache.remove(r.publishedfileid);
                     if (r.result === 1) resultOk.push(r);
                 }
             }
@@ -66,10 +71,20 @@ export class SteamService implements Initializable {
         handle(SteamIpc.GetChangeLog, async (_, id) => this.fetchChangelog(id));
     }
 
-    private async fetchChangelog(workshopId: string): Promise<string> {
-        const res = await fetch(`https://steamcommunity.com/sharedfiles/filedetails/changelog/${workshopId}`);
-        if (!res.ok) throw new Error(`Steam ${res.status}`);
-        return await res.text();
+    private async fetchChangelog(workshopId: string): Promise<Result<string, LocalizedString>> {
+        try {
+            return ok(await this._steamChangelogCache.getOrLoad(workshopId, async () => {
+                const res = await fetch(`https://steamcommunity.com/sharedfiles/filedetails/changelog/${workshopId}`);
+
+                if (res.status === 429) throw new LocalizedError("steamUpdates.errors.429");
+
+                if (!res.ok) throw new LocalizedError(`steamUpdates.errors.unexpected`, [res.status]);
+                return await res.text();
+            }));
+        } catch (error) {
+            if (error instanceof LocalizedError) return fail({ key: error.message, args: error.localArgs });
+            else return fail({ key: "common.errors.unexpected" });
+        }
     }
 
 

@@ -17,6 +17,7 @@ type CacheData = Record<string, Record<string, Entry>>;
 export interface Cache<V> {
     get: (key: string) => Promise<V | undefined>;
     set: (key: string, value: V) => void;
+    remove: (key: string) => Promise<void>;
     getOrLoad: (key: string, loader: () => Promise<V>) => Promise<V>;
 }
 
@@ -71,6 +72,19 @@ export class CacheService {
                     value,
                     at: Date.now(),
                 };
+
+                this.scheduleSave();
+            },
+
+            remove: async (key) => {
+                mem.invalidate(key);
+
+                const data = await this.load();
+                const section = data[name];
+                if (!section || !Object.prototype.hasOwnProperty.call(section, key)) return;
+
+                delete section[key];
+                if (Object.keys(section).length === 0) delete data[name];
 
                 this.scheduleSave();
             },

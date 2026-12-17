@@ -6,10 +6,12 @@ import { getConfigField, setConfigField } from "#features/user-config/renderer";
 import { PublishedFileOk, SteamIpc, SteamModsLastCheckedConfigField } from "../shared";
 import { Fragment, memo, useEffect, useState } from "react";
 import { openInSteam } from "#features/steam/renderer";
-import { createBackgroundTask, createDialog } from "#features/overlays/renderer";
+import { createBackgroundTask, createDialog, describeError } from "#features/overlays/renderer";
 import DOMPurify from "dompurify";
 import { ipc } from "#features/base/renderer";
 import { ResultView } from "#features/ui-kit/renderer";
+import { fail, ok, Result } from "#features/base/shared";
+import { LocalizedString } from "#features/localization/shared";
 
 export function SteamUpdatesDialog({ onClose }: {
     onClose: () => void
@@ -101,29 +103,32 @@ const Content = memo(function Content({ publishedFile }: { publishedFile: Publis
 
 
 function ChangeNotesDialog({ publishedfileid }: { publishedfileid: string }) {
-    const [changes, setChanges] = useState<Awaited<ReturnType<typeof fetchChangeNote>>>();
+    const [changes, setChanges] = useState<Result<Note[], LocalizedString>>();
 
     useEffect(() => void fetchChangeNote(publishedfileid).then(setChanges), []);
 
     return (
         <ModalDialog minWidth="md">
             <DialogContent>
-                {changes === undefined ? <LinearProgress /> : (
-                    !changes ? "ERROR" : changes.map((b, i) => (
-                        <Fragment key={i}>
-                            <Typography color="warning">{b.time}</Typography>
-                            <div
-                                dangerouslySetInnerHTML={{
-                                    __html: DOMPurify.sanitize(b.text, {
-                                        ALLOWED_TAGS: ["br", "a"],
-                                        ALLOWED_ATTR: ["href"],
-                                    })
-                                }}
-                            />
-                            {i !== changes.length - 1 ? <br /> : null}
-                        </Fragment>
-                    ))
-                )}
+                <ResultView
+                    result={changes}
+                    children={(data) => (
+                        data.map((b, i) => (
+                            <Fragment key={i}>
+                                <Typography color="warning">{b.time}</Typography>
+                                <div
+                                    dangerouslySetInnerHTML={{
+                                        __html: DOMPurify.sanitize(b.text, {
+                                            ALLOWED_TAGS: ["br", "a"],
+                                            ALLOWED_ATTR: ["href"],
+                                        })
+                                    }}
+                                />
+                                {i !== data.length - 1 ? <br /> : null}
+                            </Fragment>
+                        ))
+                    )}
+                />
             </DialogContent>
         </ModalDialog>
     );
@@ -132,21 +137,24 @@ function ChangeNotesDialog({ publishedfileid }: { publishedfileid: string }) {
 
 
 
+type Note = {
+    time: string;
+    text: string;
+}
 
-async function fetchChangeNote(workshopId: string) {
+async function fetchChangeNote(workshopId: string): Promise<Result<Note[], LocalizedString>> {
     try {
         const html = await ipc.invoke(SteamIpc.GetChangeLog, workshopId);
 
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, "text/html");
 
-        return [...doc.querySelectorAll("#profileBlock .workshopAnnouncement")].map((el) => ({
+        return ok([...doc.querySelectorAll("#profileBlock .workshopAnnouncement")].map((el) => ({
             time: el.querySelector(".headline")?.textContent.trim() ?? "",
             text: el.querySelector("p")?.innerHTML.trim().replace(/\\n/g, "\n") ?? "",
-        }));
+        })));
     } catch (e) {
-        createBackgroundTask.error(localize("common.status.error"), e);
-        return null;
+        return fail(describeError(e).text);
     }
 }
 

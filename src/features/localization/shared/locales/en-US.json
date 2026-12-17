@@ -182,7 +182,11 @@
         "steamUpdates": {
             "title": "Steam Updates",
             "hint": "Updates for Steam mods are checked via the Workshop rather than by modifying your files, which means new updates might not have been downloaded yet.",
-            "lastUpdate": "Last Update"
+            "lastUpdate": "Last Update",
+            "errors": {
+                "429": "Too many requests were sent to Steam. This may happen if you have more than 200 Steam Workshop mods. Please wait 5–10 minutes before trying again.",
+                "unexpected": "An Unexpected Error from Steam with code: {0}"
+            }
         },
         "appUpdates": {
             "checking": "Checking for updates",
