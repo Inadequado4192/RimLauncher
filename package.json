@@ -28,7 +28,7 @@
         "make": "npm run build && npm run package",
         "package": "node ./build/release-body.js && electron-builder --publish never",
         "release": "node ./build/release-body.js && electron-builder --publish always",
-        "do-depcruise": "npx depcruise ./src/features --output-type archi | dot -T svg > tmp/features.svg"
+        "do-depcruise": "npx depcruise ./src/features --output-type \"plugin:file:///D:/Workshop/Projects/RimWorld/RimLauncher/build/feature-graph-reporter.mjs\" | dot -T svg > tmp/features.svg"
     },
     "author": {
         "name": "Inadequado4192",
