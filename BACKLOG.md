@@ -1,10 +1,10 @@
 # Backlog
 
 ## Bugs
-- [ ] Fix cyclic dependency between user-config and localization
+- [x] Fix cyclic dependency between user-config and localization
 
 ## Improvements
-- [ ] Refactor user-config initialization
+- [x] Refactor user-config initialization
 - [ ] Improve error handling
 - [x] Update packages (electron)
 - [x] Display the load progress on the Badge (SteamModsButton)

@@ -1,5 +1,13 @@
 # Changelog
 
+## [v2.3.0] - 2026-12-18
+
+### Added
+- Added a single-instance lock so launching RimLauncher again focuses the existing application window.
+
+### Fixed
+- Localized Steam changelog request errors and invalidated stale changelog data when workshop details are refreshed.
+
 ## [v2.2.0] - 2026-11-23
 
 ### Changed
