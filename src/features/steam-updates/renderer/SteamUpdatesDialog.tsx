@@ -1,4 +1,4 @@
-import { localize, useLocalize } from "#features/localization/renderer";
+import { useLocalize } from "#features/localization/renderer";
 import { Button, DialogContent, DialogTitle, LinearProgress, ModalClose, ModalDialog, Table, Typography } from "@mui/joy";
 import { TableVirtuoso } from "react-virtuoso";
 import { useSteamModDetails } from "./useSteamModDetails";
@@ -6,7 +6,7 @@ import { getConfigField, setConfigField } from "#features/user-config/renderer";
 import { PublishedFileOk, SteamChangelogNote, SteamIpc, SteamModsLastCheckedConfigField } from "../shared";
 import { Fragment, memo, useEffect, useState } from "react";
 import { openInSteam } from "#features/steam/renderer";
-import { createBackgroundTask, createDialog, describeError } from "#features/overlays/renderer";
+import { createDialog, describeError } from "#features/overlays/renderer";
 import DOMPurify from "dompurify";
 import { ipc } from "#features/base/renderer";
 import { ResultView } from "#features/ui-kit/renderer";
