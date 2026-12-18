@@ -17,6 +17,16 @@ export class MainWindowService implements Initializable {
     ) { }
 
     public async initialize() {
+        const hasSingleInstanceLock = app.requestSingleInstanceLock();
+        if (!hasSingleInstanceLock) {
+            app.quit();
+            return;
+        }
+
+        app.on("second-instance", () => {
+            this.focusMainWindow();
+        });
+
         await app.whenReady();
         await this.createWindow();
 
@@ -25,6 +35,20 @@ export class MainWindowService implements Initializable {
                 this.createWindow();
             }
         });
+    }
+
+    private focusMainWindow() {
+        if (!this.win || this.win.isDestroyed()) {
+            void this.createWindow();
+            return;
+        }
+
+        if (this.win.isMinimized()) {
+            this.win.restore();
+        }
+
+        this.win.show();
+        this.win.focus();
     }
 
 
