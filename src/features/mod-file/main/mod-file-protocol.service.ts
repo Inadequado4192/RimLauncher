@@ -3,7 +3,6 @@ import { pathToFileURL } from "url";
 import { app, net, protocol } from "electron";
 import { injectable } from "tsyringe";
 import { Initializable } from "#features/base/main";
-import { UserConfigService } from "#features/user-config/main";
 import { MOD_FILE_SCHEME } from "../shared";
 
 protocol.registerSchemesAsPrivileged([
@@ -14,7 +13,7 @@ const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp"]);
 
 @injectable()
 export class ModFileProtocolService implements Initializable {
-    public constructor(private _userConfigService: UserConfigService) { }
+    private allowed = new Set<string>();
 
     public async initialize() {
         await app.whenReady();
@@ -29,9 +28,25 @@ export class ModFileProtocolService implements Initializable {
         });
     }
 
-    private async isAllowed(filePath: string) {
-        const roots: string[] = Object.values(await this._userConfigService.getModsPaths()).filter((r): r is string => !!r)
-        const p = filePath.toLowerCase();
-        return roots.some((r) => p.startsWith(path.resolve(r).toLowerCase() + path.sep));
+    public addAllowedPath(allowedPath: string) {
+        this.allowed.add(path.resolve(allowedPath));
+    }
+
+    public setAllowedPaths(allowedPaths: readonly string[]) {
+        this.allowed.clear();
+        for (const allowedPath of allowedPaths) {
+            this.addAllowedPath(allowedPath);
+        }
+    }
+
+    private isAllowed(filePath: string) {
+        const resolvedFilePath = path.resolve(filePath);
+        return [...this.allowed].some((root) => {
+            const relativePath = path.relative(root, resolvedFilePath);
+            return relativePath !== "" &&
+                relativePath !== ".." &&
+                !relativePath.startsWith(`..${path.sep}`) &&
+                !path.isAbsolute(relativePath);
+        });
     }
 }

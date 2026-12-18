@@ -4,7 +4,7 @@ import ClearIcon from "@mui/icons-material/Clear";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 import ListAltIcon from "@mui/icons-material/ListAlt";
 import AddIcon from "@mui/icons-material/Add";
-import { useModList, useDerivedMods } from "#features/mod-core/renderer";
+import { useDerivedMods, useModList } from "#features/mod-loader/renderer";
 import { ipc } from "#features/base/renderer";
 import { localize, useLocalize } from "#features/localization/renderer";
 import { useModsConfig } from "#features/mods-config/renderer";
@@ -19,7 +19,7 @@ import { ModTagsConfigField, TagView, ModTagIpc } from "#features/mod-tag/shared
 import { useConfigSelector } from "#features/user-config/renderer";
 import { useModListView } from "../store";
 import { SteamUpdatesDialog, useSteamModsUpdates } from "#features/steam-updates/renderer";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { ResultView } from "#features/ui-kit/renderer";
 
 export function MiddleBlock() {

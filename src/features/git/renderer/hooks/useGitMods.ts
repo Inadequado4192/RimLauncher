@@ -1,5 +1,5 @@
 import { GitMod, GitModType } from "#features/git/shared";
-import { useModList } from "#features/mod-core/renderer";
+import { useModList } from "#features/mod-loader/renderer";
 import { useShallow } from "zustand/shallow";
 
 export function useGitMods(): GitMod[] {

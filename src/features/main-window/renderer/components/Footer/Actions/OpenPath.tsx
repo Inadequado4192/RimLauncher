@@ -5,30 +5,17 @@ import { useLocalize } from "#features/localization/renderer";
 import { PublicPath, PublicPathsIpc } from "#features/public-paths/shared";
 import { ipc } from "#features/base/renderer";
 import { SystemIpc } from "#features/system/shared";
+import { LocalKey } from "#features/localization/shared";
 
 
 export function OpenPath() {
     const t = useLocalize();
-    // const userPathes: { [K in keyof UserConfig as K extends `${string}Path` ? K : never]: string | null } = {
-    //     gamePath: UserConfigStore.use((uc) => uc.gamePath, StoreCompareType.Primitive),
-    //     steamPath: UserConfigStore.use((uc) => uc.steamPath, StoreCompareType.Primitive),
-    // }
     const [isOpen, setOpen] = useState(false);
 
     const [pathes, setPathes] = useState<PublicPath[]>([]);
 
     useEffect(() => {
         ipc.invoke(PublicPathsIpc.Get).then(setPathes);
-        //     if (!userPathes) return;
-        //     $invoke.getPathes().then(p => {
-        //         setPathes([
-        //             { label: Localize("environment.dirs.modPacks"), path: p.Dir_ModPacks, icon: <PagesIcon /> },
-        //             { label: Localize("environment.dirs.gameConfig"), path: p.Dir_RimWorldUser, icon: <SettingsIcon /> },
-        //             { label: Localize("environment.dirs.userConfig"), path: p.File_UserConfig, icon: <PersonIcon /> },
-        //             ...(userPathes.steamPath ? [{ label: Localize("environment.dirs.steam"), path: userPathes.steamPath, icon: <SteamIcon /> }] : []),
-        //             ...(userPathes.gamePath ? [{ label: Localize("environment.dirs.game"), path: userPathes.gamePath, icon: <RimWorldIcon /> }] : []),
-        //         ]);
-        //     });
     }, []);
 
 
@@ -42,7 +29,7 @@ export function OpenPath() {
                             key={p.path}
                             onClick={() => ipc.invoke(SystemIpc.OpenPath, p.path)}
                             // startDecorator={p.icon}
-                        >{t(p.label)}</Button>
+                        >{t(p.label as LocalKey)}</Button>
                     )}
                 </ButtonGroup>
             }

@@ -1,9 +1,33 @@
 import "./index.css";
 import { Stack } from "@mui/joy";
 import { MiddleBlock, ModLists, ModInfo } from "./components";
-import { useModLoader } from "#features/mod-core/renderer";
+import { useEffect } from "react";
+import { useModList, useModLoader } from "#features/mod-loader/renderer";
+import { GamePathField } from "#features/game-info/shared";
+import { SteamPathField } from "#features/steam-core/shared";
+import { useConfigField } from "#features/user-config/renderer";
+import { ipc } from "#features/base/renderer";
+import { ModCoreIpc } from "#features/mod-loader/shared";
 
 export function ModManager() {
+    const steamPath = useConfigField(SteamPathField);
+    const gamePath = useConfigField(GamePathField);
+
+    useEffect(() => {
+        let cancelled = false;
+        useModList.setState({ mods: undefined });
+
+        ipc.invoke(ModCoreIpc.LoadAll)
+            .then((res) => {
+                if (!cancelled) useModList.setState({ mods: res.list });
+            })
+            .catch(() => {
+                if (!cancelled) useModList.setState({ mods: [] });
+            });
+
+        return () => { cancelled = true; };
+    }, [steamPath, gamePath]);
+
     useModLoader();
     return (
         <Stack

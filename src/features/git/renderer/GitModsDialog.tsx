@@ -16,7 +16,7 @@ import { ArchiveEntry, InspectedArchive } from "#features/archive/shared";
 import { FileEntry, FileTree, ResultView, Stepper, useStepper, type StepperStep } from "#features/ui-kit/renderer";
 import { SystemIpc } from "#features/system/shared";
 import { useGitMods, useGitModsUpdates } from "./hooks";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { PackageIdLower } from "#features/app/shared";
 
 

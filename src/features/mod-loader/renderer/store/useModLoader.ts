@@ -3,13 +3,8 @@ import { ipc } from "#features/base/renderer";
 import { ModCoreIpc } from "../../shared";
 import { useModList } from "./modListStore";
 import { initDerivedMods } from "./derivedMods";
-import { GamePathField, SteamPathField } from "#features/user-config/shared";
-import { useConfigField } from "#features/user-config/renderer";
 
 export function useModLoader() {
-    const steamPath = useConfigField(SteamPathField);
-    const gamePath = useConfigField(GamePathField);
-
     useEffect(() => initDerivedMods(), []);
 
     useEffect(() => {
@@ -35,19 +30,4 @@ export function useModLoader() {
             ipc.invoke(ModCoreIpc.StopWatching);
         }
     }, []);
-
-    useEffect(() => {
-        let cancelled = false;
-        useModList.setState({ mods: undefined });
-
-        ipc.invoke(ModCoreIpc.LoadAll)
-            .then((res) => {
-                if (!cancelled) useModList.setState({ mods: res.list });
-            })
-            .catch(() => {
-                if (!cancelled) useModList.setState({ mods: [] });
-            });
-
-        return () => { cancelled = true; };
-    }, [steamPath, gamePath]);
 }

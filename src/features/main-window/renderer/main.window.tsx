@@ -9,16 +9,18 @@ import { initGameInfo } from "#features/game-info/renderer";
 import { initUserConfig } from "#features/user-config/renderer";
 import { initLocalization } from "#features/localization/renderer";
 import { showError } from "#features/overlays/renderer";
-import { initModCore } from "#features/mod-core/renderer";
+import { initModLoader } from "#features/mod-loader/renderer";
+import { initModIssues } from "#features/mod-issues/renderer";
 import { initSteam } from "#features/steam/renderer";
 
 
 startFeatures([
-    initModCore,
+    initModLoader,
+    initGameInfo,
+    initModIssues,
     initSteam,
     initGit,
     initModsConfig,
-    initGameInfo,
     initUserConfig,
     initLocalization,
 ]);

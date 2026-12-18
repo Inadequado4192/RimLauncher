@@ -10,8 +10,8 @@ export class ModTagService implements Initializable {
         private _userConfigService: UserConfigService
     ) { }
 
-    public initialize() {
-        this._userConfigService.registerField(ModTagsConfigField);
+    public async initialize() {
+        await this._userConfigService.registerField(ModTagsConfigField);
 
         handle(ModTagIpc.Create, async (_, input) => {
             const safeModTag = modTagCreateSchema.parse(input);

@@ -15,10 +15,10 @@ import { Result, PathError } from "#features/base/shared";
 import { FullVersion } from "#features/app/shared";
 import { createConfirm, createDialog, createPrompt, withLoading } from "#features/overlays/renderer";
 import { useGameInfo } from "#features/game-info/renderer";
-import { useDerivedMods, useModList } from "#features/mod-core/renderer";
+import { useDerivedMods, useModList } from "#features/mod-loader/renderer";
 import { useModsConfig } from "#features/mods-config/renderer";
 import { getModSourceUrl } from "#features/mod-type/renderer";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { Virtuoso } from "react-virtuoso";
 import { openUrl } from "#features/system/renderer";
 

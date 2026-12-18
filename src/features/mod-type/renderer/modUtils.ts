@@ -1,13 +1,13 @@
-import { ipc } from "#features/base/renderer";
 import { createElement, ReactNode } from "react";
-import ExtensionIcon from "@mui/icons-material/Extension";
 import { SvgIcon } from "@mui/joy";
+import { ModEntry } from "../shared";
+import { ipc } from "#features/base/renderer";
+import ExtensionIcon from "@mui/icons-material/Extension";
 import { PackageIdLower } from "#features/app/shared";
 import { ModsConfigIpc } from "#features/mods-config/shared";
 import { SystemIpc } from "#features/system/shared";
 import { openUrl } from "#features/system/renderer";
-import { ModEntry } from "../shared";
-import { toModFileUrl } from "#features/mod-core/shared";
+import { toModFileUrl } from "#features/mod-file/shared";
 
 export function getModSelfIcon(m: ModEntry): ReactNode {
     if (!m.iconPath) return createElement(ExtensionIcon);

@@ -1,5 +1,5 @@
 import { ModTagsConfigField, ModTag } from "#features/mod-tag/shared";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { ModEntry } from "#features/mod-type/shared";
 import { getConfigField, useConfigField } from "#features/user-config/renderer";
 import { useMemo } from "react";

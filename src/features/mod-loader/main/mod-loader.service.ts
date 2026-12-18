@@ -1,27 +1,25 @@
 import chokidar, { FSWatcher } from "chokidar";
 import path from "path";
 import fs from "fs/promises";
-import { emitAll, handle, Initializable, isTempDir } from "#features/base/main";
-import { ModFileStructure, ModCoreIpc, OfficialModType, GameFileStructure, LocalModType } from "../shared";
-import { getXmlParser } from "#features/XML/shared";
 import z from "zod";
 import { injectable } from "tsyringe";
-import { UserConfigService } from "#features/user-config/main";
+import { existsSync } from "fs";
+import { emitAll, handle, Initializable, isTempDir } from "#features/base/main";
+import { ModFileStructure, ModCoreIpc } from "../shared";
+import { getXmlParser } from "#features/XML/shared";
 import { fail, ok, Result, sleep } from "#features/base/shared";
 import { ModTypeRegistry } from "#features/mod-type/main";
 import { ModEntry, ModSchema } from "#features/mod-type/shared";
-import { existsSync } from "fs";
 
 
 @injectable()
-export class ModManagerService implements Initializable {
+export class ModLoaderService implements Initializable {
     private watcher?: FSWatcher;
     private pending = new Set<string>();
-
+    private sources: Set<string> = new Set();
 
     public constructor(
         private _modTypeRegistry: ModTypeRegistry,
-        private _userConfigService: UserConfigService,
     ) { }
 
     public async initialize() {
@@ -34,31 +32,23 @@ export class ModManagerService implements Initializable {
             await this.watcher?.close();
             this.pending.clear();
         });
+    }
 
-
-        this._modTypeRegistry.register(OfficialModType, {
-            priority: 0,
-            detect: ({ parentDir }) => parentDir === GameFileStructure.Data ? {} : null,
-        });
-
-
-        this._modTypeRegistry.register(LocalModType, {
-            priority: 100,
-            detect: ({ parentDir }) => parentDir === GameFileStructure.Mods ? {} : null,
-        });
-
+    public registerSource(s: string) { this.sources.add(s); }
+    public setSource(s: string[]) {
+        this.sources.clear();
+        s.forEach(s => this.sources.add(s));
     }
 
     private async scanAll() {
+
         const data: {
             list: ModEntry[],
             // errors: LocalizedString[]
         } = { list: [] };
 
-        const paths = await this._userConfigService.getModsPaths();
 
-
-        for (const pathToMods of Object.values(paths).filter(p => p !== null)) {
+        for (const pathToMods of [...this.sources]) {
             for (const folderName of await fs.readdir(pathToMods)) {
                 const fPath = path.join(pathToMods, folderName);
                 if (!(await fs.lstat(fPath)).isDirectory() || isTempDir(fPath)) continue;
@@ -135,8 +125,7 @@ export class ModManagerService implements Initializable {
         await this.watcher?.close();
         this.pending.clear();
 
-        const roots = Object.values(await this._userConfigService.getModsPaths())
-            .filter((r): r is string => !!r);
+        const roots = [...this.sources];
         if (!roots.length) return;
 
         const watcher = this.watcher = chokidar.watch(roots, {
@@ -162,6 +151,7 @@ export class ModManagerService implements Initializable {
                 emitAll(ModCoreIpc.OnModRemoved, dir);
             });
     }
+
     private async onDirAdded(dir: string) {
         this.pending.add(dir);
         for (let attempt = 0; attempt < 20; attempt++) {

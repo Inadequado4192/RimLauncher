@@ -27,7 +27,7 @@ export interface BackgroundTask {
 
 const AUTO_HIDE_MS = 3000;
 
-export function createBackgroundTask(opts: TaskStateOptions): BackgroundTask {
+export function createBackgroundTask(opts: TaskStateOptions = {}): BackgroundTask {
     const id = crypto.randomUUID();
     const patch = (p: Partial<TaskState>) =>
         useTasks.setState((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...p } : t)) }));

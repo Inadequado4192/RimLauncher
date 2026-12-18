@@ -6,11 +6,12 @@ import { BrowserWindow, shell } from "electron";
 import { injectable } from "tsyringe";
 import { emitAll, handle, Initializable, IpcContext } from "#features/base/main";
 import { UserConfigService } from "#features/user-config/main";
-import { GamePathField, SteamPathField } from "#features/user-config/shared";
 import { CloseAfterRunField, GameProcessIpc, GameState } from "../shared";
 import { SteamGameId } from "#features/app/shared";
 import { sleep } from "#features/base/shared";
 import { GameExeNames, GameProcessNames } from "#features/game-info/main";
+import { SteamPathField } from "#features/steam-core/shared";
+import { GamePathField } from "#features/game-info/shared";
 
 const run = promisify(execFile);
 const POLL_MS = 2500;
@@ -25,8 +26,8 @@ export class GameProcessService implements Initializable {
 
     public constructor(private _userConfig: UserConfigService) { }
 
-    public initialize() {
-        this._userConfig.registerField(CloseAfterRunField);
+    public async initialize() {
+        await this._userConfig.registerField(CloseAfterRunField);
 
         handle(GameProcessIpc.GetState, async () => {
             await this.check();

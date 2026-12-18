@@ -1,32 +1,19 @@
-import { disableMod, enableMod, openModDir, openMudSource, registerModAction, registerModType, simpleAction } from "#features/mod-type/renderer";
-import { LocalModType, OfficialModType } from "../shared";
+import { disableMod, enableMod, openModDir, openMudSource, registerModAction, simpleAction } from "#features/mod-type/renderer";
 import FolderIcon from "@mui/icons-material/Folder";
 import PowerSettingsNewIcon from "@mui/icons-material/PowerSettingsNew";
 import LinkIcon from "@mui/icons-material/Link";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import { useDerivedMods } from "./store";
 import { useCallback } from "react";
 import { IconButton } from "@mui/joy";
+import { useDerivedMods } from "./store";
 
 
-export function initModCore() {
-    registerModType({
-        id: OfficialModType.id,
-        icon: StarRoundedIcon
-    });
-
-    registerModType({
-        id: LocalModType.id,
-        icon: FolderIcon
-    });
-
-
+export function initModLoader() {
     registerModAction({
         id: "toggle",
         order: 0,
         when: () => true,
         Component: ({ mod }) => {
-            const isActive = useDerivedMods(s => s.enabledMods.includes(mod));
+            const isActive = useDerivedMods((s) => s.enabledMods.includes(mod));
             const handleToggle = useCallback(() => {
                 if (isActive) disableMod(mod);
                 else enableMod(mod);

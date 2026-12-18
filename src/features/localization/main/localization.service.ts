@@ -1,4 +1,5 @@
 import { injectable } from "tsyringe";
+import { app } from "electron";
 import { emitAll, handle, type Initializable } from "#features/base/main";
 import { UserConfigService } from "#features/user-config/main";
 import { translate, LocalizationIpc, type LocaleDict, type LocalKey, LanguageField } from "../shared";
@@ -14,6 +15,11 @@ export class LocalizationService implements Initializable {
     public constructor(private userConfig: UserConfigService) { }
 
     public async initialize() {
+        await this.userConfig.registerField(
+            LanguageField,
+            () => app.getSystemLocale().split("-")[0] || "en",
+        );
+
         handle(LocalizationIpc.Get, () => this.dict);
         handle(LocalizationIpc.GetLanguages, () => locales);
 

@@ -3,7 +3,7 @@ import { Button, DialogContent, DialogTitle, LinearProgress, ModalClose, ModalDi
 import { TableVirtuoso } from "react-virtuoso";
 import { useSteamModDetails } from "./useSteamModDetails";
 import { getConfigField, setConfigField } from "#features/user-config/renderer";
-import { PublishedFileOk, SteamIpc, SteamModsLastCheckedConfigField } from "../shared";
+import { PublishedFileOk, SteamChangelogNote, SteamIpc, SteamModsLastCheckedConfigField } from "../shared";
 import { Fragment, memo, useEffect, useState } from "react";
 import { openInSteam } from "#features/steam/renderer";
 import { createBackgroundTask, createDialog, describeError } from "#features/overlays/renderer";
@@ -103,7 +103,7 @@ const Content = memo(function Content({ publishedFile }: { publishedFile: Publis
 
 
 function ChangeNotesDialog({ publishedfileid }: { publishedfileid: string }) {
-    const [changes, setChanges] = useState<Result<Note[], LocalizedString>>();
+    const [changes, setChanges] = useState<Result<SteamChangelogNote[], LocalizedString>>();
 
     useEffect(() => void fetchChangeNote(publishedfileid).then(setChanges), []);
 
@@ -137,22 +137,9 @@ function ChangeNotesDialog({ publishedfileid }: { publishedfileid: string }) {
 
 
 
-type Note = {
-    time: string;
-    text: string;
-}
-
-async function fetchChangeNote(workshopId: string): Promise<Result<Note[], LocalizedString>> {
+async function fetchChangeNote(workshopId: string): Promise<Result<SteamChangelogNote[], LocalizedString>> {
     try {
-        const html = await ipc.invoke(SteamIpc.GetChangeLog, workshopId);
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-
-        return ok([...doc.querySelectorAll("#profileBlock .workshopAnnouncement")].map((el) => ({
-            time: el.querySelector(".headline")?.textContent.trim() ?? "",
-            text: el.querySelector("p")?.innerHTML.trim().replace(/\\n/g, "\n") ?? "",
-        })));
+        return ok(await ipc.invoke(SteamIpc.GetChangeLog, workshopId));
     } catch (e) {
         return fail(describeError(e).text);
     }

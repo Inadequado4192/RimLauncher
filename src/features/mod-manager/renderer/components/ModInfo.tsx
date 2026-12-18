@@ -1,11 +1,11 @@
 import { Box, Sheet, Stack, Table, Typography } from "@mui/joy";
 import { useLocalize } from "#features/localization/renderer";
 import { memo, ReactNode, useMemo } from "react";
-import { toModFileUrl } from "#features/mod-core/shared";
 import { useGameInfo } from "#features/game-info/renderer";
 import { ModActions } from "./ModActions";
 import { ModEntry } from "#features/mod-type/shared";
 import { useModListView } from "../store";
+import { toModFileUrl } from "#features/mod-file/shared";
 
 export function ModInfo() {
     const selectedMod = useModListView(s => [...s.selectedMods][0]);

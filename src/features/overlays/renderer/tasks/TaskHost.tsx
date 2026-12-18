@@ -1,4 +1,3 @@
-// overlays/renderer/tasks/TaskHost.tsx
 import { memo } from "react";
 import { Box, Card, IconButton, LinearProgress, Typography } from "@mui/joy";
 import CloseIcon from "@mui/icons-material/Close";
@@ -19,7 +18,7 @@ const TaskCard = memo(function TaskCard({ task }: { task: TaskState }) {
         }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 {status === "done" && <CheckCircleIcon color="success" fontSize="small" />}
-                {title && <Typography level="title-sm" noWrap sx={{ flex: 1 }}>{title}</Typography>}
+                <Typography level="title-sm" noWrap sx={{ flex: 1 }}>{title}</Typography>
                 {status !== "running" && (
                     <IconButton size="sm" variant="plain" onClick={() => dismissTask(id)}><CloseIcon /></IconButton>
                 )}

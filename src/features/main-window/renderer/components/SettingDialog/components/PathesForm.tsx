@@ -1,9 +1,10 @@
 import { ipc } from "#features/base/renderer";
+import { GameInfoIpc, GamePathField } from "#features/game-info/shared";
 import { useLocalize } from "#features/localization/renderer";
 import { LocalKey } from "#features/localization/shared";
+import { SteamIpc, SteamPathField } from "#features/steam-core/shared";
 import { SystemIpc } from "#features/system/shared";
 import { setConfigField, useConfigField } from "#features/user-config/renderer";
-import { GamePathField, PathKey, SteamPathField, UserConfigIpc } from "#features/user-config/shared";
 import { FormControl, FormLabel, Input, ButtonGroup, Button, FormHelperText } from "@mui/joy";
 import { memo, useState, useEffect } from "react";
 
@@ -48,13 +49,17 @@ const PathField = memo(function PathField({ label, value, error, onChange }: Pat
 });
 
 function usePathErrors() {
+    type PathKey = "steamPath" | "gamePath"
     const steamPath = useConfigField(SteamPathField);
     const gamePath = useConfigField(GamePathField);
     const [errors, setErrors] = useState<Partial<Record<PathKey, LocalKey>>>({});
 
     useEffect(() => {
         let actual = true;
-        ipc.invoke(UserConfigIpc.ValidatePaths).then((e) => actual && setErrors(e));
+
+        ipc.invoke(SteamIpc.ValidateSteamPath).then((e) => actual && setErrors({ steamPath: e }));
+        ipc.invoke(GameInfoIpc.ValidateSteamPath).then((e) => actual && setErrors({ gamePath: e }));
+
         return () => { actual = false; };
     }, [steamPath, gamePath]);
 

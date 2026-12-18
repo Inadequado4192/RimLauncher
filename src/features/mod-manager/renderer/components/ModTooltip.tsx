@@ -1,5 +1,5 @@
 import { useLocalize } from "#features/localization/renderer";
-import { ModIssue, IssueSeverity } from "#features/mod-core/renderer";
+import { ModIssue, IssueSeverity } from "#features/mod-issues/renderer";
 import { openUrl } from "#features/system/renderer";
 import { Stack, Divider, Typography, ListItemButton } from "@mui/joy";
 import { ModActions } from "./ModActions";
@@ -8,7 +8,7 @@ import { ModTagChip } from "#features/mod-tag/renderer";
 import { ipc } from "#features/base/renderer";
 import { useModTags } from "../hooks";
 import { ModEntry } from "#features/mod-type/shared";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { useModListView } from "../store";
 
 export function ModTooltip({ mod, issues }: {

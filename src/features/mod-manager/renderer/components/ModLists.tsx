@@ -1,7 +1,8 @@
 import { Stack, CircularProgress, List } from "@mui/joy";
 import { memo, JSX, useMemo, useEffect, useRef } from "react";
 import { Virtuoso, VirtuosoHandle } from "react-virtuoso";
-import { useDerivedMods, ModIssuesMap, useModList } from "#features/mod-core/renderer";
+import { useModIssues, ModIssuesMap } from "#features/mod-issues/renderer";
+import { useDerivedMods, useModList } from "#features/mod-loader/renderer";
 import { ModListItem } from "./ModListItem";
 import { useKeyControls } from "../hooks";
 import { Search } from "./Search";
@@ -15,8 +16,8 @@ import { ModTagsConfigField } from "#features/mod-tag/shared";
 
 
 export function ModLists() {
-    const versionIssues = useDerivedMods(s => s.staticIssues);
-    const activeIssues = useDerivedMods(s => s.activeIssues);
+    const versionIssues = useModIssues(s => s.staticIssues);
+    const activeIssues = useModIssues(s => s.activeIssues);
 
     const versionAndActiveIssues = useMemo(() => ({ ...versionIssues, ...activeIssues }), [versionIssues, activeIssues])
 

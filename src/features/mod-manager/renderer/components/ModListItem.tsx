@@ -2,14 +2,14 @@ import { ipc } from "#features/base/renderer";
 import { ModsConfigIpc } from "#features/mods-config/shared";
 import { hideTooltip, showTooltip } from "#features/overlays/renderer";
 import { memo, useRef, useMemo, useCallback, MouseEvent, DragEvent } from "react";
-import { ModIssue, IssueSeverity } from "#features/mod-core/renderer";
+import { ModIssue, IssueSeverity } from "#features/mod-issues/renderer";
 import { useModsConfig } from "#features/mods-config/renderer";
 import { PackageIdLower } from "#features/app/shared";
 import { disableMod, enableMod, getModIcon, getModSelfIcon } from "#features/mod-type/renderer";
 import { useConfigSelector } from "#features/user-config/renderer";
 import { ModTagsConfigField } from "#features/mod-tag/shared";
 import { ModEntry } from "#features/mod-type/shared";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { ModTooltip } from "./ModTooltip";
 import { useModListView } from "../store";
 

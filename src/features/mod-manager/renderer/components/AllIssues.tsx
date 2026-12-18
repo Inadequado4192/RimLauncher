@@ -1,13 +1,14 @@
 import { PackageIdLower } from "#features/app/shared";
 import { useLocalize } from "#features/localization/renderer";
-import { IssueSeverity, useDerivedMods, useIssuesSeverity, useModList } from "#features/mod-core/renderer";
+import { IssueSeverity, useIssuesSeverity, useModIssues } from "#features/mod-issues/renderer";
+import { useModList } from "#features/mod-loader/renderer";
 import { createDialog, hideTooltip, showTooltip } from "#features/overlays/renderer";
 import { Accordion, AccordionDetails, AccordionGroup, AccordionSummary, Button, DialogContent, ListItem, ListItemButton, ModalDialog, Stack } from "@mui/joy";
 import { ComponentType, memo, useMemo, useState } from "react";
 import { useModListView } from "../store";
 import { LocalizedString, LocalKey } from "#features/localization/shared";
 import { ModEntry } from "#features/mod-type/shared";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
 import { Virtuoso } from "react-virtuoso";
 import CleaningServicesIcon from "@mui/icons-material/CleaningServices";
 import { ipc } from "#features/base/renderer";
@@ -43,9 +44,9 @@ function IssuesButton() {
 
 function IssuesDialog() {
     const t = useLocalize();
-    const staticIssues = useDerivedMods((s) => s.staticIssues);
-    const activeIssues = useDerivedMods((s) => s.activeIssues);
-    const unknownPackageIds = useDerivedMods((s) => s.unknownPackageIds);
+    const staticIssues = useModIssues((s) => s.staticIssues);
+    const activeIssues = useModIssues((s) => s.activeIssues);
+    const unknownPackageIds = useModIssues((s) => s.unknownPackageIds);
     const mods = useModList(s => s.mods);
 
     const [selectedBlockIndex, setІelectedBlockIndex] = useState<number | null>(null);
@@ -88,7 +89,7 @@ function IssuesDialog() {
                     actions: [{
                         label: "mods.unknownPackageIds.message",
                         icon: CleaningServicesIcon,
-                        onClick: () => ipc.invoke(ModsConfigIpc.DisableMods, useDerivedMods.getState().unknownPackageIds),
+                        onClick: () => ipc.invoke(ModsConfigIpc.DisableMods, useModIssues.getState().unknownPackageIds),
                     }]
                 }).get(m)!).mods.push(packageId);
             }

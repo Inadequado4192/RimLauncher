@@ -1,5 +1,5 @@
 import { registerModType, registerModAction, simpleAction } from "#features/mod-type/renderer";
-import { SteamModType } from "../shared";
+import { SteamModType } from "../../steam-core/shared";
 import { SteamIcon } from "./icons";
 import { openInSteam } from "./utils";
 

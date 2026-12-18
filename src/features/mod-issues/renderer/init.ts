@@ -1,26 +1,21 @@
-// features/mod-core/renderer/store/derivedMods.ts
-import { create } from "zustand";
-import { useModsConfig } from "#features/mods-config/renderer";
 import { useGameInfo } from "#features/game-info/renderer";
+import { useModsConfig } from "#features/mods-config/renderer";
 import { PackageIdAny, PackageIdLower } from "#features/app/shared";
 import { ModEntry } from "#features/mod-type/shared";
-import { IssueSeverity, ModIssue, ModIssuesMap, ModReference } from "../types";
-import { useModList } from "./modListStore";
-import { samePackageId } from "#features/mod-core/shared";
+import { samePackageId } from "#features/mod-loader/shared";
+import { create } from "zustand";
 import { useMemo } from "react";
+import { useDerivedMods, useModList } from "#features/mod-loader/renderer";
+import { IssueSeverity, ModIssue, ModIssuesMap, ModReference } from "./types";
 
-interface DerivedModsState {
-    enabledMods: ModEntry[];
-    disabledMods: ModEntry[];
+interface ModIssuesState {
     unknownPackageIds: PackageIdLower[];
     duplicates: Map<PackageIdLower, ModEntry[]>;
     staticIssues: ModIssuesMap;
     activeIssues: ModIssuesMap;
 }
 
-export const useDerivedMods = create<DerivedModsState>()(() => ({
-    enabledMods: [],
-    disabledMods: [],
+export const useModIssues = create<ModIssuesState>()(() => ({
     unknownPackageIds: [],
     duplicates: new Map(),
     staticIssues: {},
@@ -28,9 +23,9 @@ export const useDerivedMods = create<DerivedModsState>()(() => ({
 }));
 
 export function useIssuesSeverity(): IssueSeverity | null {
-    const staticIssues = useDerivedMods((s) => s.staticIssues);
-    const activeIssues = useDerivedMods((s) => s.activeIssues);
-    const hasUnknown = useDerivedMods((s) => s.unknownPackageIds.length > 0);
+    const staticIssues = useModIssues((s) => s.staticIssues);
+    const activeIssues = useModIssues((s) => s.activeIssues);
+    const hasUnknown = useModIssues((s) => s.unknownPackageIds.length > 0);
 
     return useMemo(() => {
         if (hasUnknown) return IssueSeverity.Error;
@@ -47,7 +42,6 @@ export function useIssuesSeverity(): IssueSeverity | null {
     }, [staticIssues, activeIssues, hasUnknown]);
 }
 
-
 const key = (id: PackageIdAny) => id.toLowerCase() as PackageIdLower;
 const EMPTY: readonly PackageIdLower[] = [];
 const sameArray = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -57,19 +51,11 @@ const sameDuplicates = (a: Map<string, ModEntry[]>, b: Map<string, ModEntry[]>) 
         const other = b.get(k);
         return !!other && sameArray(group, other);
     });
+
 function addIssue(map: ModIssuesMap, mod: ModEntry, issue: ModIssue) {
     (map[key(mod.about.packageId)] ??= []).push(issue);
 }
 
-
-
-
-// ============================================================
-// 3. ЧИСТІ ФУНКЦІЇ: беруть дані, повертають результат.
-//    Стори тут не читаються, тому їх легко зрозуміти й тестувати.
-// ============================================================
-
-/** Знаходить моди з однаковим packageId. Повертає лише групи, де мод більше одного. */
 function findDuplicates(mods: ModEntry[]): Map<PackageIdLower, ModEntry[]> {
     const groups = new Map<PackageIdLower, ModEntry[]>();
     for (const mod of mods) {
@@ -82,39 +68,12 @@ function findDuplicates(mods: ModEntry[]): Map<PackageIdLower, ModEntry[]> {
     return groups;
 }
 
-function splitMods(mods: ModEntry[], activeMods: readonly PackageIdLower[]) {
-    const byId = new Map<PackageIdLower, ModEntry>();
-    for (const mod of mods) {
-        const k = key(mod.about.packageId);
-        if (!byId.has(k)) byId.set(k, mod);
-    }
-
-    const enabled: ModEntry[] = [];
-    const unknown: PackageIdLower[] = [];
-    const activeSet = new Set<PackageIdLower>();
-
-    for (const id of activeMods) {
-        const k = key(id);
-        if (activeSet.has(k)) continue;
-        activeSet.add(k);
-
-        const mod = byId.get(k);
-        if (mod) enabled.push(mod);
-        else unknown.push(k);
-    }
-
-
-    const disabled = [...byId.values().filter((m) => !activeSet.has(key(m.about.packageId)))];
-    return { enabled, disabled, unknown };
-}
-
 function computeStaticIssues(
     mods: ModEntry[],
     gameVersion: string | undefined,
     duplicates: Map<PackageIdLower, ModEntry[]>,
 ): ModIssuesMap {
     const result: ModIssuesMap = {};
-
 
     if (gameVersion) {
         for (const mod of mods) {
@@ -143,24 +102,21 @@ function computeStaticIssues(
 
 function computeActiveIssues(enabled: ModEntry[], disabled: ModEntry[]): ModIssuesMap {
     const result: ModIssuesMap = {};
-
-    // таблиці для швидкого пошуку за id (замість indexOf у циклі)
-    const position = new Map<PackageIdLower, number>();     // id -> місце в списку активних
-    enabled.forEach((m, i) => position.set(key(m.about.packageId), i));
-    const enabledById = new Map(enabled.map((m) => [key(m.about.packageId), m]));
-    const disabledById = new Map(disabled.map((m) => [key(m.about.packageId), m]));
+    const position = new Map<PackageIdLower, number>();
+    enabled.forEach((mod, index) => position.set(key(mod.about.packageId), index));
+    const enabledById = new Map(enabled.map((mod) => [key(mod.about.packageId), mod]));
+    const disabledById = new Map(disabled.map((mod) => [key(mod.about.packageId), mod]));
 
     enabled.forEach((mod, index) => {
         const self = key(mod.about.packageId);
         const about = mod.about;
 
-        // 1) Відсутні залежності
         if (about.modDependencies?.length) {
-            const inDisabled: ModEntry[] = [];          // залежність є, але вимкнена
-            const notInstalled: ModReference[] = []; // залежності немає взагалі
+            const inDisabled: ModEntry[] = [];
+            const notInstalled: ModReference[] = [];
             for (const dep of about.modDependencies) {
                 const id = key(dep.packageId);
-                if (id === self || position.has(id)) continue;   // все гаразд
+                if (id === self || position.has(id)) continue;
                 const off = disabledById.get(id);
                 if (off) inDisabled.push(off);
                 else notInstalled.push(dep);
@@ -175,7 +131,6 @@ function computeActiveIssues(enabled: ModEntry[], disabled: ModEntry[]): ModIssu
             }
         }
 
-        // 2) Несумісні моди, які теж увімкнені
         if (about.incompatibleWith?.length) {
             const conflicts: ModEntry[] = [];
             for (const pid of about.incompatibleWith) {
@@ -192,7 +147,6 @@ function computeActiveIssues(enabled: ModEntry[], disabled: ModEntry[]): ModIssu
             }
         }
 
-        // 3) loadAfter: твоя семантика збережена (помилка, якщо вказаний мод стоїть ПІСЛЯ поточного)
         if (about.loadAfter?.length) {
             const wrong: ModEntry[] = [];
             for (const pid of about.loadAfter) {
@@ -208,7 +162,6 @@ function computeActiveIssues(enabled: ModEntry[], disabled: ModEntry[]): ModIssu
             }
         }
 
-        // 4) loadBefore: помилка, якщо вказаний мод стоїть ПЕРЕД поточним
         if (about.loadBefore?.length) {
             const wrong: ModEntry[] = [];
             for (const pid of about.loadBefore) {
@@ -228,71 +181,74 @@ function computeActiveIssues(enabled: ModEntry[], disabled: ModEntry[]): ModIssu
     return result;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/** mods + activeMods  ->  списки, невідомі id, проблеми активних */
-function recomputeLists() {
+function recomputeUnknownPackageIds() {
     const mods = useModList.getState().mods;
     if (!mods) return;
+
     const activeMods = useModsConfig.getState().config?.activeMods ?? EMPTY;
-    const { enabled, disabled, unknown } = splitMods(mods, activeMods);
-
-    const prev = useDerivedMods.getState();
-    const patch: Partial<DerivedModsState> = {};
-
-    const enabledSame = sameArray(prev.enabledMods, enabled);
-    const disabledSame = sameArray(prev.disabledMods, disabled);
-
-    if (!enabledSame) patch.enabledMods = enabled;
-    if (!disabledSame) patch.disabledMods = disabled;
-    if (!enabledSame || !disabledSame) patch.activeIssues = computeActiveIssues(enabled, disabled);
-    if (!sameArray(prev.unknownPackageIds, unknown)) patch.unknownPackageIds = unknown;
-
-    if (Object.keys(patch).length) useDerivedMods.setState(patch);
+    const knownIds = new Set(mods.map((mod) => key(mod.about.packageId)));
+    const unknown = [...new Set(activeMods.map(key).filter((id) => !knownIds.has(id)))];
+    const previous = useModIssues.getState().unknownPackageIds;
+    if (!sameArray(previous, unknown)) useModIssues.setState({ unknownPackageIds: unknown });
 }
 
-/** mods + версія гри  ->  дублікати та статичні проблеми */
-function recomputeStatic() {
-    const mods = useModList.getState().mods;
-    if (!mods) return;
-    const gameVersion = useGameInfo.getState().info?.gameVersionShort;
-
-    const duplicates = findDuplicates(mods);
-    const prev = useDerivedMods.getState();
-
-    useDerivedMods.setState({
-        duplicates: sameDuplicates(prev.duplicates, duplicates) ? prev.duplicates : duplicates,
-        staticIssues: computeStaticIssues(mods, gameVersion, duplicates),
+function recomputeActiveIssues() {
+    const { enabledMods, disabledMods } = useDerivedMods.getState();
+    useModIssues.setState({
+        activeIssues: computeActiveIssues(enabledMods, disabledMods),
     });
 }
 
+function recomputeStaticIssues() {
+    const mods = useModList.getState().mods;
+    if (!mods) return;
 
+    const duplicates = findDuplicates(mods);
+    const previous = useModIssues.getState();
+    useModIssues.setState({
+        duplicates: sameDuplicates(previous.duplicates, duplicates) ? previous.duplicates : duplicates,
+        staticIssues: computeStaticIssues(
+            mods,
+            useGameInfo.getState().info?.gameVersionShort ?? undefined,
+            duplicates,
+        ),
+    });
+}
 
+function recomputeVersionIssues() {
+    const mods = useModList.getState().mods;
+    if (!mods) return;
 
-export function initDerivedMods() {
-    recomputeLists();
-    recomputeStatic();
+    const { duplicates } = useModIssues.getState();
+    useModIssues.setState({
+        staticIssues: computeStaticIssues(
+            mods,
+            useGameInfo.getState().info?.gameVersionShort ?? undefined,
+            duplicates,
+        ),
+    });
+}
 
-    const unsubs = [
-        useModList.subscribe((s) => s.mods, () => {
-            recomputeLists();
-            recomputeStatic();
-        }),
-        useModsConfig.subscribe((s) => s.config?.activeMods, recomputeLists),
-        useGameInfo.subscribe((s) => s.info, recomputeStatic),
-    ];
+export function initModIssues() {
+    recomputeUnknownPackageIds();
+    recomputeActiveIssues();
+    recomputeStaticIssues();
 
-    return () => unsubs.forEach((u) => u());
+    useModList.subscribe((state, previous) => {
+        if (state.mods === previous.mods) return;
+        recomputeUnknownPackageIds();
+        recomputeStaticIssues();
+    });
+    useModsConfig.subscribe((state, previous) => {
+        if (state.config?.activeMods === previous.config?.activeMods) return;
+        recomputeUnknownPackageIds();
+    });
+    useGameInfo.subscribe((state, previous) => {
+        if (state.info?.gameVersionShort === previous.info?.gameVersionShort) return;
+        recomputeVersionIssues();
+    });
+    useDerivedMods.subscribe((state, previous) => {
+        if (state.enabledMods === previous.enabledMods && state.disabledMods === previous.disabledMods) return;
+        recomputeActiveIssues();
+    });
 }

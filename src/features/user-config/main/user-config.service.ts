@@ -1,21 +1,11 @@
 import chokidar from "chokidar";
 import path from "path";
 import fs from "fs/promises";
-import { existsSync } from "fs";
 import { injectable } from "tsyringe";
-import { app } from "electron";
 import { handle, emitAll, Initializable } from "#features/base/main";
-import { SteamGameId } from "#features/app/shared";
-import { LocalKey } from "#features/localization/shared";
 import { PublicPathsRegistry } from "#features/public-paths/main";
-import {
-    ConfigField, RawConfig, PathKey, UserConfigIpc,
-    SteamPathField, GamePathField
-} from "../shared";
-import {
-    FindGamePath, FindSteamPath, getUserConfigPath,
-    validateRimWorldDir, validateSteamDir,
-} from "./paths";
+import { ConfigField, RawConfig, UserConfigIpc } from "../shared";
+import { getUserConfigPath } from "./path";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -27,15 +17,23 @@ export class UserConfigService implements Initializable {
     private queue: Promise<unknown> = Promise.resolve();
     private normalized: Promise<void> | null = null;
 
-    public constructor(private _publicPathsRegistry: PublicPathsRegistry) {
-        [SteamPathField, GamePathField].forEach((f) => this.registerField(f));
-    }
+    public constructor(
+        private _publicPathsRegistry: PublicPathsRegistry,
+    ) { }
 
     // ---------- реєстрація полів ----------
 
-    public registerField(f: ConfigField<any>) {
+    public async registerField<T>(f: ConfigField<T>, createDefault?: () => T | Promise<T>): Promise<void> {
         if (this.fields.has(f.key)) throw new Error(`Config field "${f.key}" already registered`);
         this.fields.set(f.key, f);
+
+        if (createDefault) {
+            const raw = await this.getRaw();
+
+            if (Object.prototype.hasOwnProperty.call(raw, f.key)) return;
+            const value = await createDefault();
+            await this.setField(f, value);
+        }
     }
 
     // ---------- життєвий цикл ----------
@@ -52,28 +50,11 @@ export class UserConfigService implements Initializable {
             await this.setField(field, value);
         });
 
-        handle(UserConfigIpc.ValidatePaths, async () => {
-            const steamPath = await this.getField(SteamPathField);
-            const gamePath = await this.getField(GamePathField);
-            
-            const errors: Partial<Record<PathKey, LocalKey>> = {};
-            const steamError = steamPath ? validateSteamDir(steamPath) : null;
-            const gameError = gamePath ? validateRimWorldDir(gamePath) : null;
-            if (steamError) errors.steamPath = steamError;
-            if (gameError) errors.gamePath = gameError;
-
-            return errors;
-        });
-
         chokidar.watch(getUserConfigPath(), { ignoreInitial: true })
             .on("add", () => void this.reloadFromDisk())
             .on("change", () => void this.reloadFromDisk());
 
-        const paths = await this.getModsPaths();
         this._publicPathsRegistry.registry({ path: getUserConfigPath(), label: "user-config.title" });
-        if (paths.local) this._publicPathsRegistry.registry({ path: paths.local, label: "user-config.paths.local-mods" });
-        if (paths.official) this._publicPathsRegistry.registry({ path: paths.official, label: "user-config.paths.official-mods" });
-        if (paths.workshop) this._publicPathsRegistry.registry({ path: paths.workshop, label: "user-config.paths.workshop-mods" });
     }
 
     // ---------- читання ----------
@@ -97,7 +78,7 @@ export class UserConfigService implements Initializable {
         const existing = await this.read();
         if (existing) return (this.cache = existing);
 
-        const created = await this.createDefault();
+        const created: RawConfig = {};
         await this.write(created);
         return created;
     }
@@ -143,6 +124,11 @@ export class UserConfigService implements Initializable {
             const next: RawConfig = { ...raw };
 
             for (const f of this.fields.values()) {
+                if (!Object.prototype.hasOwnProperty.call(raw, f.key)) {
+                    next[f.key] = f.defaultValue;
+                    continue;
+                }
+
                 const r = f.schema.safeParse(raw[f.key]);
                 next[f.key] = r.success ? r.data : f.defaultValue;
             }
@@ -153,16 +139,6 @@ export class UserConfigService implements Initializable {
         });
     }
 
-    public async getModsPaths() {
-        const steamPath = await this.getField(SteamPathField);
-        const gamePath = await this.getField(GamePathField);
-        return {
-            workshop: getWorkshopPath(steamPath, gamePath),
-            local: gamePath ? path.join(gamePath, "Mods") : null,
-            official: gamePath ? path.join(gamePath, "Data") : null,
-        };
-    }
-
     // ---------- внутрішнє ----------
 
     private enqueue<T>(fn: () => Promise<T>): Promise<T> {
@@ -171,27 +147,9 @@ export class UserConfigService implements Initializable {
         return task;
     }
 
-    private async createDefault(): Promise<RawConfig> {
-        const steamPath = await FindSteamPath();
-        const gamePath = await FindGamePath(steamPath ?? undefined);
-        return {
-            [SteamPathField.key]: steamPath ?? null,
-            [GamePathField.key]: gamePath ?? null,
-            language: app.getSystemLocale().split("-")[0],
-        };
-    }
-
     private async write(raw: RawConfig) {
         this.cache = raw;
         await fs.mkdir(path.dirname(getUserConfigPath()), { recursive: true });
         await fs.writeFile(getUserConfigPath(), JSON.stringify(raw, null, 4));
     }
-}
-
-function getWorkshopPath(steamPath: string | null, gamePath: string | null): string | null {
-    const candidates = [
-        gamePath && path.resolve(gamePath, "..", "..", "workshop", "content", SteamGameId),
-        steamPath && path.join(steamPath, "steamapps", "workshop", "content", SteamGameId),
-    ];
-    return candidates.find((p): p is string => !!p && existsSync(p)) ?? null;
 }

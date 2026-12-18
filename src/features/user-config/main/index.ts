@@ -1,2 +1,2 @@
-export * from "./paths";
+export * from "./path";
 export * from "./user-config.service";
